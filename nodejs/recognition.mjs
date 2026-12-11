@@ -1,0 +1,56 @@
+// Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.
+//
+// Requires: Node.js 18 or newer (built-in fetch and FormData, no packages to install)
+// Run:      TRAFFICEYE_API_KEY=your_api_key node recognition.mjs car.jpg
+// Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json
+import { readFile } from 'node:fs/promises';
+import { basename, extname } from 'node:path';
+
+const API_URL = process.env.TRAFFICEYE_API_URL ?? 'https://api.trafficeye.ai/v1';
+const API_KEY = process.env.TRAFFICEYE_API_KEY; // your key: https://trafficeye.ai/user/licenses
+const imagePath = process.argv[2];
+
+if (!API_KEY || process.argv.length !== 3) {
+  console.error('Usage: TRAFFICEYE_API_KEY=your_api_key node recognition.mjs IMAGE');
+  process.exit(1);
+}
+
+const imageTypes = { '.png': 'image/png', '.webp': 'image/webp', '.bmp': 'image/bmp', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.avif': 'image/avif' };
+const contentType = imageTypes[extname(imagePath).toLowerCase()] ?? 'image/jpeg';
+
+// Optional "request" field: DETECTION finds vehicles and plates, OCR reads the plate text,
+// MMR recognizes make, model, color and category. Add e.g. ocrModuleId: 553 for the Americas.
+const options = { tasks: ['DETECTION', 'OCR', 'MMR'] };
+
+const form = new FormData();
+form.append('file', new Blob([await readFile(imagePath)], { type: contentType }), basename(imagePath));
+form.append('request', JSON.stringify(options));
+
+// Do not set Content-Type yourself: fetch adds multipart/form-data with the boundary.
+const response = await fetch(`${API_URL}/recognition`, {
+  method: 'POST',
+  headers: { apikey: API_KEY },
+  body: form,
+  signal: AbortSignal.timeout(60_000),
+});
+
+if (response.status !== 200) {
+  // Errors are plain text, e.g. 401 "Invalid API key." or 403 "No credit to run SDK."
+  console.error(`Error ${response.status}: ${await response.text()}`);
+  process.exit(1);
+}
+
+const result = await response.json();
+const roadUsers = result.data.combinations.flatMap(combination => combination.roadUsers);
+if (roadUsers.length === 0) {
+  console.log('No vehicles found.');
+}
+
+roadUsers.forEach((roadUser, index) => {
+  const plates = (roadUser.plates ?? []).filter(plate => plate.text).map(plate => plate.text.value).join(',');
+  const mmr = roadUser.mmr ?? {};
+  const [make, model, color, category] = ['make', 'model', 'color', 'category'].map(field => mmr[field]?.value ?? '-');
+  console.log(`Vehicle ${index + 1}: plate=${plates || '-'} make=${make} model=${model} color=${color} category=${category}`);
+});
+
+console.log(`Cost: ${result.cost} Eyecoins, credit left: ${result.credit}`);

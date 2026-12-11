@@ -1,10 +1,18 @@
-# TrafficEye AI – Python Example
+# TrafficEye API examples
 
-Simple Python client and examples for the [TrafficEye](https://trafficeye.ai) REST API:
+Runnable examples for the [TrafficEye](https://trafficeye.ai) REST API in **curl, Python, Node.js, C#, PHP and Java**:
 **license plate recognition (ANPR/ALPR)**, **vehicle detection**, **OCR** and
 **vehicle make, model, color and category recognition (MMR)** from a single image.
 
-Sign up, copy your API key, run one command.
+Every example sends one image and prints what the API found:
+
+```text
+Vehicle 1: plate=CV50070 make=VW model=Passat color=WHITE category=CAR
+Cost: 2 Eyecoins, credit left: 998
+```
+
+The same examples are on the [API documentation page](https://trafficeye.ai/api#examples). Each one is tested
+automatically: it must send the request exactly as the API expects it and read the documented response.
 
 ## Why TrafficEye
 
@@ -17,75 +25,41 @@ Built on [Eyedea](https://www.eyedea.ai) recognition technology, developed since
 
 ## Quick start
 
-**1. Get an API key**
+1. Create an account at [trafficeye.ai](https://trafficeye.ai/signup) (new accounts get free trial credits) and copy
+   your API key from [trafficeye.ai/user/licenses](https://trafficeye.ai/user/licenses).
+2. Clone this repository and set the key:
 
-Register at [trafficeye.ai](https://trafficeye.ai) and copy your key from
-[trafficeye.ai/user/licenses](https://trafficeye.ai/user/licenses).
+   ```bash
+   git clone https://github.com/Eyedea-Recognition/trafficeye-ai-python.git
+   cd trafficeye-ai-python
+   export TRAFFICEYE_API_KEY=your_api_key        # Windows PowerShell: $env:TRAFFICEYE_API_KEY="your_api_key"
+   ```
 
-**2. Clone and install**
+3. Run the example in your language on one of the bundled images:
 
-```bash
-git clone https://github.com/Eyedea-Recognition/trafficeye-ai-python.git
-cd trafficeye-ai-python
+| Language | Requires | Run (in the language's folder) |
+|----------|----------|--------------------------------|
+| [curl](curl/recognition.sh) | curl 7.76+ | `sh recognition.sh ../images/example_image_01.jpg` |
+| [Python](python/recognition.py) | Python 3.8+, `pip install requests` | `python recognition.py ../images/example_image_01.jpg` |
+| [Node.js](nodejs/recognition.mjs) | Node.js 18+ | `node recognition.mjs ../images/example_image_01.jpg` |
+| [C#](csharp/Recognition.cs) | .NET 10+ | `dotnet run Recognition.cs -- ../images/example_image_01.jpg` |
+| [PHP](php/recognition.php) | PHP 8.0+ with curl | `php recognition.php ../images/example_image_01.jpg` |
+| [Java](java/Recognition.java) | Java 17+, Maven | `mvn -q compile exec:java -Dexec.args="../images/example_image_01.jpg"` |
 
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
+No packages to install except `requests` for Python and Jackson for Java (Maven gets it from [pom.xml](java/pom.xml)).
+The C# code also works in any .NET 6+ project.
 
-**3. Set your API key**
+## How the API works
 
-```bash
-cp .env.example .env             # Windows: copy .env.example .env
-```
-
-Open `.env` and replace `your_api_key_here` with your key.
-(Alternatively: `export TRAFFICEYE_API_KEY=...`)
-
-**4. Run**
-
-```bash
-python example.py
-```
-
-This analyzes the two bundled images in [`images/`](images) and prints the recognized
-plate, make, model, color and category of every vehicle:
-
-```text
-images/example_image_01.jpg
-  Vehicle 1: plate=4AU2222 | Porsche 911 | color=BLUE | category=CAR
-```
-
-## Use your own images
-
-```bash
-python example.py photo.jpg
-python example.py https://example.com/car.jpg
-python example.py --json photo.jpg      # full JSON response
-```
-
-## Use it in your code
-
-```python
-from trafficeye import TrafficEyeClient
-
-client = TrafficEyeClient("YOUR_API_KEY")
-
-result = client.recognition("images/example_image_01.jpg")
-
-for combination in result["data"]["combinations"]:
-    for road_user in combination["roadUsers"]:
-        for plate in road_user.get("plates", []):
-            print(plate["text"]["value"], plate["text"]["score"])
-        mmr = road_user.get("mmr", {})
-        print(mmr.get("make", {}).get("value"), mmr.get("model", {}).get("value"))
-```
-
-Choose what the API should do with the `tasks` parameter:
-
-```python
-client.recognition("car.jpg", tasks=["DETECTION", "OCR"])   # plates only, no make/model
-```
+- `POST https://api.trafficeye.ai/v1/recognition` with `multipart/form-data`:
+  - `file`: the image (JPG, PNG, BMP, TIFF, WEBP or AVIF)
+  - `request` (optional): a JSON object as a text field, e.g. `{"tasks": ["DETECTION", "OCR"]}` for plates only, or
+    `{"ocrModuleId": 553}` for the Americas plate OCR module
+- Header `apikey: <your API key>`
+- The response is JSON: `data.combinations[].roadUsers[]` holds every vehicle with its `plates[].text.value` and
+  `mmr.make.value`, `mmr.model.value`, `mmr.color.value`, `mmr.category.value`, plus `cost` and your `credit`.
+- Errors are plain text with the HTTP status, e.g. `401 Invalid API key.` or `403 No credit to run SDK.`
+- `GET https://api.trafficeye.ai/v1/info` lists the running engines and is free.
 
 | Task        | Result                                                    |
 |-------------|-----------------------------------------------------------|
@@ -93,19 +67,13 @@ client.recognition("car.jpg", tasks=["DETECTION", "OCR"])   # plates only, no ma
 | `OCR`       | License plate text and plate type                         |
 | `MMR`       | Vehicle make, model, generation, color, category and tags |
 
-Requesting only `DETECTION` and `OCR` costs fewer credits than adding `MMR`.
-
-Errors (invalid API key, unreachable image URL, server errors) raise `trafficeye.TrafficEyeError`.
+Plate reading (ANPR) and make and model recognition (MMR) cost 1 Eyecoin each, so leaving out `MMR` costs less.
 
 ## Documentation
 
-Full API reference, response format and all parameters:
-[trafficeye.ai](https://trafficeye.ai) (API documentation).
-
-## Requirements
-
-- Python 3.8+
-- A TrafficEye API key
+- [API documentation](https://trafficeye.ai/api): endpoints, every request field, the JSON response and status codes
+- [OpenAPI 3.1 specification](openapi.json) (also at [trafficeye.ai/openapi.json](https://trafficeye.ai/openapi.json)):
+  import it into Postman, generate a client, or give it to your AI coding assistant
 
 ## License
 

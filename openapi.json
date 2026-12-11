@@ -1,0 +1,1705 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TrafficEye REST API",
+    "version": "1.0",
+    "summary": "License plate recognition (ANPR/ALPR) and vehicle make and model recognition (MMR) from one image.",
+    "description": "Send an image to `POST /recognition` and get JSON with every vehicle in it: the license plate text, plate type and size, and the vehicle make, model, generation, color and category.\n\nAuthenticate with your API key in the `apikey` header; the key is in your account at https://trafficeye.ai/user/licenses. Each recognition costs Eyecoins (prepaid credit): 1 for plate reading (ANPR) and 1 for make and model recognition (MMR), at most 2 per image. `GET /info` is free. Every JSON response carries the `cost` of the request and your remaining `credit`.\n\nErrors are returned as plain text with an HTTP status code.\n\nRunnable, tested examples in curl, Python, Node.js, C#, PHP and Java: https://trafficeye.ai/api#examples and https://github.com/Eyedea-Recognition/trafficeye-ai-python.",
+    "contact": {
+      "name": "Eyedea Recognition",
+      "url": "https://www.eyedea.ai",
+      "email": "info@eyedea.ai"
+    },
+    "termsOfService": "https://trafficeye.ai/terms_of_service"
+  },
+  "externalDocs": {
+    "description": "TrafficEye REST API documentation",
+    "url": "https://trafficeye.ai/api"
+  },
+  "servers": [
+    {
+      "url": "https://api.trafficeye.ai/v1"
+    }
+  ],
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Recognition",
+      "description": "License plate and vehicle recognition."
+    },
+    {
+      "name": "System",
+      "description": "Server and engine status."
+    }
+  ],
+  "paths": {
+    "/info": {
+      "get": {
+        "operationId": "getInfo",
+        "tags": [
+          "System"
+        ],
+        "summary": "Recognition server and engine information",
+        "description": "Information about the recognition server and its SDK engines: the status, module names and versions of the running engines. The request is free.",
+        "responses": {
+          "200": {
+            "description": "The following table describes each item in the response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code returned by the recognition server. 200 when the request was processed."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "timestamp": {
+                          "type": "integer",
+                          "description": "Current system time in milliseconds."
+                        },
+                        "engines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "engineName": {
+                                "type": "string",
+                                "description": "SDK engine name."
+                              },
+                              "engineType": {
+                                "type": "string",
+                                "description": "SDK engine type. Either \"Detector\", \"OCR\", or \"MMR\"."
+                              },
+                              "engineVersion": {
+                                "type": "string",
+                                "description": "SDK engine version."
+                              },
+                              "moduleId": {
+                                "type": "integer",
+                                "description": "SDK engine module ID."
+                              },
+                              "moduleName": {
+                                "type": "string",
+                                "description": "SDK engine module name."
+                              },
+                              "moduleVersion": {
+                                "type": "string",
+                                "description": "SDK engine module version. Depending on the engine, the version is returned as a string or a number."
+                              },
+                              "status": {
+                                "type": "string",
+                                "description": "SDK engine status. Either \"RUNNING\" (at least 1 instance successfully initialized), \"DISABLED\" (no instance or no thread requested), or \"FAILED TO START\" (all requested instances could not be started)."
+                              },
+                              "task": {
+                                "type": "string",
+                                "description": "The computational task associated with the SDK engine. Either \"DETECTION\", \"OCR\", or \"MMR\"."
+                              }
+                            }
+                          },
+                          "description": "Information about the SDK engines."
+                        }
+                      },
+                      "description": "Information about the recognition server and its engines."
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "description": "Cost of the info. The cost of one info request is 0 Eyecoin."
+                    },
+                    "credit": {
+                      "type": "integer",
+                      "description": "Your current credit balance in Eyecoins."
+                    }
+                  }
+                },
+                "example": {
+                  "status": 200,
+                  "data": {
+                    "timestamp": 1783063483919,
+                    "engines": [
+                      {
+                        "engineName": "LPM",
+                        "engineType": "Detector",
+                        "engineVersion": "v7.9.1-2026-04-08-Ubuntu-20.04-x86_64-hasp10.2",
+                        "moduleId": 802,
+                        "moduleVersion": "802-generic.gen-none-v7.16",
+                        "status": "RUNNING",
+                        "task": "DETECTION"
+                      },
+                      {
+                        "engineName": "LPM",
+                        "engineType": "OCR",
+                        "engineVersion": "v7.9.1-2026-04-08-Ubuntu-20.04-x86_64-hasp10.2",
+                        "moduleId": 801,
+                        "moduleVersion": "801-generic.gen-gen-v7.20",
+                        "status": "RUNNING",
+                        "task": "OCR"
+                      },
+                      {
+                        "engineName": "LPM",
+                        "engineType": "OCR",
+                        "engineVersion": "v7.9.1-2026-04-08-Ubuntu-20.04-x86_64-hasp10.2",
+                        "moduleId": 553,
+                        "moduleVersion": "553-frontal.lp-na-v7.23",
+                        "status": "RUNNING",
+                        "task": "OCR"
+                      },
+                      {
+                        "engineName": "LPM",
+                        "engineType": "OCR",
+                        "engineVersion": "v7.9.1-2026-04-08-Ubuntu-20.04-x86_64-hasp10.2",
+                        "moduleId": 800,
+                        "moduleVersion": "800-frontal.lp-eu-v7.38",
+                        "status": "RUNNING",
+                        "task": "OCR"
+                      },
+                      {
+                        "engineName": "MMR",
+                        "engineType": "Plate based",
+                        "engineVersion": "2.27.0-Ubuntu-20.04-x86_64-OpenCL-HASP",
+                        "moduleName": "MMR_VCMMGVCT_ACCE_2026Q2.dat",
+                        "moduleVersion": "20260523",
+                        "status": "RUNNING",
+                        "task": "MMR"
+                      },
+                      {
+                        "engineName": "MMR",
+                        "engineType": "Box based",
+                        "engineVersion": "2.27.0-Ubuntu-20.04-x86_64-OpenCL-HASP",
+                        "moduleName": "MMRBOX_VCMMGVCT_ACCE_2026Q2.dat",
+                        "moduleVersion": "20260522",
+                        "status": "RUNNING",
+                        "task": "MMR"
+                      }
+                    ]
+                  },
+                  "cost": 0,
+                  "credit": 998
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: a missing or invalid parameter, e.g. \"Image was not specified\", \"Invalid request.\" or \"API key was not specified.\"",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication failed: \"Invalid API key.\" (or a temporarily locked account).",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No credit left (\"No credit to run SDK.\") or access is restricted.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily overloaded or under maintenance. Retry later.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recognition": {
+      "post": {
+        "operationId": "recognize",
+        "tags": [
+          "Recognition"
+        ],
+        "summary": "Read license plates and recognize vehicles in an image",
+        "description": "Recognition provides information about recognized road users and their components in the input image.\n\nSupported image formats: JPG, JPEG, PNG, BMP, TIFF, WEBP, AVIF.\n\nRequest can contain manual detections. In that case, the **tasks** must not contain \"DETECTION\" (the detector will not be used). Each **roadUser** (vehicle) can contain one **box** and/or one or more **plates**. The encapsulating **combinations** are sets of one or more **roadUsers**, e.g. a tractor with a trailer. The **combinations** structure will be projected into the response.\n\nThe segmentation-related request fields will only take effect if they are supported by the detector (currently only module 802) and are explicitly enabled when building the Docker image.\n\nFor the OCR of a manually specified **plate**, its **position** (all four corners) must be specified.\n\nIf a **roadUser** contains more than one detected object (and MMR **task** is requested), the MMR is computed using only one of them based on the **mmrPreference**. If there are multiple plates and one of them is to be used for the MMR, the license plate with the highest detection score will be selected.\n\nIf the **mmrModuleNames** element is specified with both **box** and **plate**, the **box** module will be used for the MMR Box computation, and the **plate** module will be used for the MMR Plate computation. If only one of these modules is specified, only the corresponding engine will be used for the MMR computation. The **mmrPreference** is allowed only when **mmrModuleNames** include both **box** and **plate** elements or when **mmrModuleNames** are not specified at all (using the default MMR modules).\n\nFor the MMR of a manually specified **plate**, its center coordinates (**centerCol** and **centerRow**), **rotation** and **pixelsPerMeter** need to be known. If not specified, they can be estimated from the plate corners (**position**); however, for the more accurate estimation of pixelsPerMeter parameter, **dimension** should also be specified.\n\nContent type of the request is **multipart/form-data**, where the inputs are stored in the form data fields.\n\nInput image is referenced with filepath (starting with @) in the form field **file**.\n\nOptional parameter **request** can be referenced with filepath (starting with @, referencing a text file containing JSON string) or can contain the whole JSON as a string (special characters must be escaped).\n\nThere are many conditions limiting the use of optional **request** items. If the element combination is not allowed, the Bad Request error code 400 is returned with a message describing the problem. Some of the illegal combinations:\n\n- **tasks** containing \"DETECTION\" with manual detections (if the **combinations** element is present, no detector is used).\n- **mmrPreference** with **tasks** explicitly not containing \"MMR\" (the **mmrPreference** element is related to the MMR task).\n\nIf the requested **detectionModuleId**, **ocrModuleId** or **mmrModuleNames** engines are not available, the Bad Request error code 400 is returned with a message describing the problem.\n\nIf the requested engines (specified explicitly by **tasks**, **detectionModuleId**, **ocrModuleId** or **mmrModuleNames** elements) are available but not running, the Internal Server error code 500 is returned with a message describing the problem. This makes the difference between the following cases:\n\n- If the request contains **tasks** containing \"MMR\" (e.g.: \"tasks\":[\"DETECTION\",\"OCR\",\"MMR\"]) and none of the MMR engines are running, the Internal Server error code 500 is returned.\n- If the request does not contain **tasks** element at all and all MMR engines are disabled, the server runs just the detection and plate OCR.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Form data parameter containing input image. Supported formats: JPG, JPEG, PNG, BMP, TIFF, WEBP, AVIF."
+                  },
+                  "request": {
+                    "type": "object",
+                    "properties": {
+                      "tasks": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "DETECTION",
+                            "SEGMENTATION",
+                            "OCR",
+                            "MMR"
+                          ]
+                        },
+                        "description": "An array of requested computational tasks: \"DETECTION\", \"SEGMENTATION\", \"OCR\", \"MMR\" (case insensitive). Optional; if absent, all available tasks are applied depending on other request items. The SEGMENTATION task is only allowed if the DETECTION task is included (SEGMENTATION cannot be used alone or with tasks other than DETECTION)."
+                      },
+                      "combinations": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "roadUsers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "box": {
+                                    "type": "object",
+                                    "properties": {
+                                      "position": {
+                                        "type": "object",
+                                        "properties": {
+                                          "topLeftCol": {
+                                            "type": "number",
+                                            "description": "The horizontal coordinate of the top-left corner of the box within the image."
+                                          },
+                                          "topLeftRow": {
+                                            "type": "number",
+                                            "description": "The vertical coordinate of the top-left corner of the box within the image."
+                                          },
+                                          "bottomRightCol": {
+                                            "type": "number",
+                                            "description": "The horizontal coordinate of the bottom-right corner of the box within the image."
+                                          },
+                                          "bottomRightRow": {
+                                            "type": "number",
+                                            "description": "The vertical coordinate of the bottom-right corner of the box within the image."
+                                          }
+                                        },
+                                        "required": [
+                                          "topLeftCol",
+                                          "topLeftRow",
+                                          "bottomRightCol",
+                                          "bottomRightRow"
+                                        ],
+                                        "description": "Information about the detected vehicle bounding box location in the input image."
+                                      }
+                                    },
+                                    "required": [
+                                      "position"
+                                    ],
+                                    "description": "Information about the detected vehicle."
+                                  },
+                                  "plates": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "position": {
+                                          "type": "object",
+                                          "properties": {
+                                            "topLeftCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the top-left corner of the plate within the image."
+                                            },
+                                            "topLeftRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the top-left corner of the plate within the image."
+                                            },
+                                            "topRightCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the top-right corner of the plate within the image."
+                                            },
+                                            "topRightRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the top-right corner of the plate within the image."
+                                            },
+                                            "bottomRightCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the bottom-right corner of the plate within the image."
+                                            },
+                                            "bottomRightRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the bottom-right corner of the plate within the image."
+                                            },
+                                            "bottomLeftCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the bottom-left corner of the plate within the image."
+                                            },
+                                            "bottomLeftRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the bottom-left corner of the plate within the image."
+                                            }
+                                          },
+                                          "required": [
+                                            "topLeftCol",
+                                            "topLeftRow",
+                                            "topRightCol",
+                                            "topRightRow",
+                                            "bottomRightCol",
+                                            "bottomRightRow",
+                                            "bottomLeftCol",
+                                            "bottomLeftRow"
+                                          ],
+                                          "description": "Information about the detected plate location in the input image. Mandatory for OCR. Optional for MMR; if absent, the center coordinates, rotation and pixelsPerMeter must be provided."
+                                        },
+                                        "centerCol": {
+                                          "type": "number",
+                                          "description": "The horizontal coordinate of the plate center within the image. Ignored for OCR. Optional for MMR; if absent, position (the coordinates of all four corners) must be provided."
+                                        },
+                                        "centerRow": {
+                                          "type": "number",
+                                          "description": "The vertical coordinate of the plate center within the image. Ignored for OCR. Optional for MMR; if absent, position (the coordinates of all four corners) must be provided."
+                                        },
+                                        "rotation": {
+                                          "type": "number",
+                                          "description": "Clockwise correction of the source image in degrees. Ignored for OCR. Optional for MMR; if absent, position (the coordinates of all four corners) must be provided."
+                                        },
+                                        "pixelsPerMeter": {
+                                          "type": "number",
+                                          "description": "The real-world scale in pixels per meter of the image computed on the plate. For example, plate of width = 300 millimeters, photographed to have 150 pixels, has 150 / 0.3 = 500 pixels per meter scale. Ignored for OCR. Optional for MMR; if absent, position (the coordinates of all four corners) must and dimension should be provided."
+                                        },
+                                        "dimension": {
+                                          "type": "object",
+                                          "properties": {
+                                            "width": {
+                                              "type": "integer",
+                                              "description": "The physical width of the plate in millimeters."
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "description": "The physical height of the plate in millimeters."
+                                            }
+                                          },
+                                          "required": [
+                                            "width",
+                                            "height"
+                                          ],
+                                          "description": "The physical dimensions of the plate. Ignored for OCR. Optional for MMR; if absent, pixelsPerMeter should be provided."
+                                        }
+                                      }
+                                    },
+                                    "description": "Information about the detected plates (license plate, ADR or trash plate, etc.)."
+                                  }
+                                }
+                              },
+                              "description": "An array containing road users belonging to the combination. Road users sharing the same combination belong to each other and are usually physically connected.\nWARNING: A maximum of 5 roadUsers is allowed per request."
+                            }
+                          },
+                          "required": [
+                            "roadUsers"
+                          ]
+                        },
+                        "description": "An array containing combinations of detected road user objects (box and/or plates). Road users in a combination belong to each other and are usually physically connected. If absent, the detections must be obtained by the detector using the DETECTION task. Allowed only in combination with the [OCR, MMR], [OCR] and [MMR] tasks (without the DETECTION task)."
+                      },
+                      "requestedDetectionTypes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "BOX",
+                            "PLATE",
+                            "WINDSHIELD",
+                            "WHEEL"
+                          ]
+                        },
+                        "description": "An array of object types to be detected by the detector: \"BOX\", \"PLATE\", \"WINDSHIELD\", \"WHEEL\" (case insensitive). Optional; if absent, detections of all types supported by the detector will be returned. Allowed only if the tasks contain DETECTION."
+                      },
+                      "requestedSegmentationTypes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "BOX",
+                            "PLATE",
+                            "WINDSHIELD",
+                            "WHEEL"
+                          ]
+                        },
+                        "description": "An array of object types for which segmentations are returned: \"BOX\", \"PLATE\", \"WINDSHIELD\", \"WHEEL\" (case insensitive). Optional; if absent, segmentations for all detected objects will be returned. Must be a subset of requestedDetectionTypes, if specified. Allowed only if the tasks contain SEGMENTATION."
+                      },
+                      "roi": {
+                        "type": "object",
+                        "properties": {
+                          "topLeftCol": {
+                            "type": "integer",
+                            "description": "The horizontal coordinate of the top-left corner of the region of interest within the image."
+                          },
+                          "topLeftRow": {
+                            "type": "integer",
+                            "description": "The vertical coordinate of the top-left corner of the region of interest within the image."
+                          },
+                          "bottomRightCol": {
+                            "type": "integer",
+                            "description": "The horizontal coordinate of the bottom-right corner of the region of interest within the image."
+                          },
+                          "bottomRightRow": {
+                            "type": "integer",
+                            "description": "The vertical coordinate of the bottom-right corner of the region of interest within the image."
+                          }
+                        },
+                        "required": [
+                          "topLeftCol",
+                          "topLeftRow",
+                          "bottomRightCol",
+                          "bottomRightRow"
+                        ],
+                        "description": "The area of the input image to be scanned by the detector. Optional; if absent, the whole image will be scanned. Allowed only if the tasks contain DETECTION."
+                      },
+                      "detectionModuleId": {
+                        "type": "integer",
+                        "enum": [
+                          803
+                        ],
+                        "description": "The three-digit LPM Detector identifier to be used for the detection (see the LPM modules table). If absent, the default one will be used. Allowed only if the tasks contain DETECTION.\nAllowed modules:\n- 803 - World Wide (default)"
+                      },
+                      "ocrModuleId": {
+                        "type": "integer",
+                        "enum": [
+                          553,
+                          555,
+                          556,
+                          557,
+                          800,
+                          801
+                        ],
+                        "description": "The three-digit LPM Plate OCR identifier to be used for the OCR computation (see the LPM modules table). Optional; if absent, the default one will be used. Allowed only for the requestedDetectionTypes containing PLATE and tasks containing OCR.\nAllowed modules:\n- 553 - Americas\n- 555 - Middle East + Africa\n- 556 - Asia\n- 557 - Oceania\n- 800 - Europe\n- 801 - World Wide (default)"
+                      },
+                      "mmrPreference": {
+                        "type": "string",
+                        "enum": [
+                          "BOX",
+                          "PLATE"
+                        ],
+                        "description": "The preferred type of object for which the MMR is computed. Either \"BOX\", or \"PLATE\" (case insensitive). Optional; if absent, BOX is preferred. Allowed only if the tasks contain MMR. Must not be combined with the mmrModuleNames containing a single module name."
+                      },
+                      "mmrModuleNames": {
+                        "type": "object",
+                        "properties": {
+                          "box": {
+                            "type": "string",
+                            "enum": [
+                              "MMRBOX_VCMMGVCT_PREC_2026Q2.dat",
+                              "MMRBOX_VCMMGVCT_FAST_2026Q2.dat"
+                            ],
+                            "description": "The name of the binary module used for the MMR Box computation, e.g. \"MMRBOX_VCMMGVCT_ACCE_2026Q2.dat\" (case insensitive). Optional; if absent, the MMR Box engine will not be used.\nAllowed modules:\n- MMRBOX_VCMMGVCT_PREC_2026Q2.dat (default)\n- MMRBOX_VCMMGVCT_FAST_2026Q2.dat"
+                          },
+                          "plate": {
+                            "type": "string",
+                            "enum": [
+                              "MMR_VCMMGVCT_PREC_2026Q2.dat",
+                              "MMR_VCMMGVCT_FAST_2026Q2.dat"
+                            ],
+                            "description": "The name of the binary module used for the MMR Plate computation, e.g. \"MMR_VCMMGVCT_ACCE_2026Q2.dat\" (case insensitive). Optional; if absent, the MMR Plate engine will not be used.\nAllowed modules:\n- MMR_VCMMGVCT_PREC_2026Q2.dat (default)\n- MMR_VCMMGVCT_FAST_2026Q2.dat"
+                          }
+                        },
+                        "description": "An object containing the names of the binary modules used for the MMR computation. Optional; if absent, the default ones (depending on the mmrPreference) will be used. Allowed only if the tasks contain MMR."
+                      },
+                      "saveImage": {
+                        "type": "boolean",
+                        "description": "Save the requested image to show in the history. Default is false."
+                      },
+                      "savePlateText": {
+                        "type": "boolean",
+                        "description": "Determines whether the license plate text should be saved in the history. Default is false, meaning license plate texts are removed from the request history."
+                      }
+                    },
+                    "description": "Optional JSON object specifying the recognition request, sent as a text form field. Without it the server runs detection, plate OCR and MMR with the default modules.",
+                    "examples": [
+                      {
+                        "tasks": [
+                          "DETECTION",
+                          "OCR"
+                        ],
+                        "requestedDetectionTypes": [
+                          "BOX",
+                          "PLATE"
+                        ]
+                      },
+                      {
+                        "requestedDetectionTypes": [
+                          "BOX"
+                        ],
+                        "roi": {
+                          "topLeftCol": 176,
+                          "topLeftRow": 362,
+                          "bottomRightCol": 1234,
+                          "bottomRightRow": 1000
+                        }
+                      },
+                      {
+                        "ocrModuleId": 553
+                      },
+                      {
+                        "combinations": [
+                          {
+                            "roadUsers": [
+                              {
+                                "box": {
+                                  "position": {
+                                    "topLeftCol": 5,
+                                    "topLeftRow": 69,
+                                    "bottomRightCol": 954,
+                                    "bottomRightRow": 642
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "combinations": [
+                          {
+                            "roadUsers": [
+                              {
+                                "plates": [
+                                  {
+                                    "centerCol": 176.5,
+                                    "centerRow": 362,
+                                    "rotation": -5.1,
+                                    "pixelsPerMeter": 214.3
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "combinations": [
+                          {
+                            "roadUsers": [
+                              {
+                                "plates": [
+                                  {
+                                    "position": {
+                                      "topLeftCol": 817.2,
+                                      "topLeftRow": 892.5,
+                                      "topRightCol": 1181.4,
+                                      "topRightRow": 880,
+                                      "bottomRightCol": 1184,
+                                      "bottomRightRow": 956.5,
+                                      "bottomLeftCol": 819.9,
+                                      "bottomLeftRow": 969
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "image/jpeg, image/png, image/bmp, image/tiff, image/webp, image/avif"
+                },
+                "request": {
+                  "contentType": "application/json, text/plain"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The following table describes each item in the response.\n\nNotes:\n\nIf the request contains **combinations** (manual detections), the corresponding elements with the input values are projected into the **combinations** response element (in the same order). However, the **position** element is copied from the request to the response only if its encapsulating object contains some information added by the analysis. This means that a manually detected **plate** will be returned as an empty element if it is not processed by the OCR; a manually detected **box** will never be returned (the MMR result is returned in the **mmr** element of the corresponding **roadUser**).\n\nThe **engines** element lists only SDK engines, which were used to obtain the results. For example, if the request contains **combinations** (manual detections), there is no \"DETECTION\" **task** in the **engines** element.\n\nThe **segmentation** elements can be returned only if this feature is supported by the detector (currently only module 802 if explicitly enabled before the server is started). The **base64** values ending with \"...\" in the example above are truncated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code returned by the recognition server. 200 when the request was processed."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "combinations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "roadUsers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "box": {
+                                      "type": "object",
+                                      "properties": {
+                                        "position": {
+                                          "type": "object",
+                                          "properties": {
+                                            "topLeftCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the top-left bounding box corner within the image."
+                                            },
+                                            "topLeftRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the top-left bounding box corner within the image."
+                                            },
+                                            "bottomRightCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the bottom-right bounding box corner within the image."
+                                            },
+                                            "bottomRightRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the bottom-right bounding box corner within the image."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The vehicle detection confidence factor. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "Information about the detected vehicle bounding box location in the input image."
+                                        },
+                                        "segmentation": {
+                                          "type": "object",
+                                          "properties": {
+                                            "image": {
+                                              "type": "object",
+                                              "properties": {
+                                                "base64": {
+                                                  "type": "string",
+                                                  "description": "Base64-encoded segmentation image."
+                                                },
+                                                "format": {
+                                                  "type": "string",
+                                                  "description": "Format of the segmentation image (e.g. \"png\")."
+                                                }
+                                              },
+                                              "description": "Segmentation image data."
+                                            },
+                                            "topLeftCol": {
+                                              "type": "integer",
+                                              "description": "The horizontal coordinate of the top-left corner of the segmentation image within the input image."
+                                            },
+                                            "topLeftRow": {
+                                              "type": "integer",
+                                              "description": "The vertical coordinate of the top-left corner of the segmentation image within the input image."
+                                            },
+                                            "width": {
+                                              "type": "integer",
+                                              "description": "Target width of the segmentation image in the input image. If the segmentation image width differs from this width, the segmentation image must be resized by the user."
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "description": "Target height of the segmentation image in the input image. If the segmentation image height differs from this height, the segmentation image must be resized by the user."
+                                            }
+                                          },
+                                          "description": "Information about the detected vehicle segmentation."
+                                        },
+                                        "occlusion": {
+                                          "type": "number",
+                                          "description": "Specifies how much the detected box is occluded. Range 0 (not occluded) – 1 (fully occluded)."
+                                        }
+                                      },
+                                      "description": "Information about the detected vehicle bounding box."
+                                    },
+                                    "plates": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "position": {
+                                            "type": "object",
+                                            "properties": {
+                                              "topLeftCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the top-left plate corner within the image."
+                                              },
+                                              "topLeftRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the top-left plate corner within the image."
+                                              },
+                                              "topRightCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the top-right plate corner within the image."
+                                              },
+                                              "topRightRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the top-right plate corner within the image."
+                                              },
+                                              "bottomRightCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the bottom-right plate corner within the image."
+                                              },
+                                              "bottomRightRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the bottom-right plate corner within the image."
+                                              },
+                                              "bottomLeftCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the bottom-left plate corner within the image."
+                                              },
+                                              "bottomLeftRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the bottom-left plate corner within the image."
+                                              },
+                                              "score": {
+                                                "type": "number",
+                                                "description": "The plate detection confidence factor. Range 0 – 1."
+                                              }
+                                            },
+                                            "description": "Information about the detected plate location in the input image."
+                                          },
+                                          "segmentation": {
+                                            "type": "object",
+                                            "properties": {
+                                              "image": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "base64": {
+                                                    "type": "string",
+                                                    "description": "Base64-encoded segmentation image."
+                                                  },
+                                                  "format": {
+                                                    "type": "string",
+                                                    "description": "Format of the segmentation image (e.g. \"png\")."
+                                                  }
+                                                },
+                                                "description": "Segmentation image data."
+                                              },
+                                              "topLeftCol": {
+                                                "type": "integer",
+                                                "description": "The horizontal coordinate of the top-left corner of the segmentation image within the input image."
+                                              },
+                                              "topLeftRow": {
+                                                "type": "integer",
+                                                "description": "The vertical coordinate of the top-left corner of the segmentation image within the input image."
+                                              },
+                                              "width": {
+                                                "type": "integer",
+                                                "description": "Target width of the segmentation image in the input image. If the segmentation image width differs from this width, the segmentation image must be resized by the user."
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "description": "Target height of the segmentation image in the input image. If the segmentation image height differs from this height, the segmentation image must be resized by the user."
+                                              }
+                                            },
+                                            "description": "Information about the detected plate segmentation."
+                                          },
+                                          "occlusion": {
+                                            "type": "number",
+                                            "description": "Specifies how much the detected plate is occluded. Range 0 (not occluded) – 1 (fully occluded)."
+                                          },
+                                          "unreadable": {
+                                            "type": "number",
+                                            "description": "Indicates the degree to which the plate is unreadable. Range 0 (readable) – 1 (unreadable)."
+                                          },
+                                          "clusterScore": {
+                                            "type": "number",
+                                            "description": "Confidence factor that the plate belongs to the road user. Range 0 – 1."
+                                          },
+                                          "type": {
+                                            "type": "object",
+                                            "properties": {
+                                              "value": {
+                                                "type": "string",
+                                                "description": "The international country code for license plates; \"ADR\" or \"TRASH\" for ADR plates; \"TRAILER\" with the international country code for license plates on trailers. If the value is \"UNK\", then it was recognized as a false positive detection."
+                                              },
+                                              "score": {
+                                                "type": "number",
+                                                "description": "The confidence factor for the type prediction. Range 0 – 1."
+                                              }
+                                            },
+                                            "description": "Information about the recognized plate type."
+                                          },
+                                          "text": {
+                                            "type": "object",
+                                            "properties": {
+                                              "value": {
+                                                "type": "string",
+                                                "description": "The plate text recognized by the OCR. In case of multi-line text, the lines are separated by a semicolon (\";\")."
+                                              },
+                                              "score": {
+                                                "type": "number",
+                                                "description": "The confidence factor for the text prediction. Range 0 – 1."
+                                              }
+                                            },
+                                            "description": "Information about the recognized plate text."
+                                          },
+                                          "characterConfidences": {
+                                            "type": "array",
+                                            "items": {},
+                                            "description": "Per-character confidence factors for the recognized plate text including separators (\"-\", \";\"), in character order. Range 0 – 1. May not be supported by certain LPM modules."
+                                          },
+                                          "dimension": {
+                                            "type": "object",
+                                            "properties": {
+                                              "width": {
+                                                "type": "integer",
+                                                "description": "The predicted physical width of the detected plate in millimeters."
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "description": "The predicted physical height of the detected plate in millimeters."
+                                              },
+                                              "score": {
+                                                "type": "number",
+                                                "description": "Confidence factor for the dimensions prediction. Range 0 – 1."
+                                              }
+                                            },
+                                            "description": "The predicted physical dimensions of the detected plate."
+                                          }
+                                        }
+                                      },
+                                      "description": "Information about the detected plates.\nWARNING: A maximum of 20 OCR results (type, text, characterConfidences, dimension) are returned in the response for the most confident plates detections."
+                                    },
+                                    "windshield": {
+                                      "type": "object",
+                                      "properties": {
+                                        "position": {
+                                          "type": "object",
+                                          "properties": {
+                                            "topLeftCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the top-left windshield corner within the image."
+                                            },
+                                            "topLeftRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the top-left windshield corner within the image."
+                                            },
+                                            "topRightCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the top-right windshield corner within the image."
+                                            },
+                                            "topRightRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the top-right windshield corner within the image."
+                                            },
+                                            "bottomRightCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the bottom-right windshield corner within the image."
+                                            },
+                                            "bottomRightRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the bottom-right windshield corner within the image."
+                                            },
+                                            "bottomLeftCol": {
+                                              "type": "number",
+                                              "description": "The horizontal coordinate of the bottom-left windshield corner within the image."
+                                            },
+                                            "bottomLeftRow": {
+                                              "type": "number",
+                                              "description": "The vertical coordinate of the bottom-left windshield corner within the image."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The windshield detection confidence factor. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "Information about the detected windshield location in the input image."
+                                        },
+                                        "segmentation": {
+                                          "type": "object",
+                                          "properties": {
+                                            "image": {
+                                              "type": "object",
+                                              "properties": {
+                                                "base64": {
+                                                  "type": "string",
+                                                  "description": "Base64-encoded segmentation image."
+                                                },
+                                                "format": {
+                                                  "type": "string",
+                                                  "description": "Format of the segmentation image (e.g. \"png\")."
+                                                }
+                                              },
+                                              "description": "Segmentation image data."
+                                            },
+                                            "topLeftCol": {
+                                              "type": "integer",
+                                              "description": "The horizontal coordinate of the top-left corner of the segmentation image within the input image."
+                                            },
+                                            "topLeftRow": {
+                                              "type": "integer",
+                                              "description": "The vertical coordinate of the top-left corner of the segmentation image within the input image."
+                                            },
+                                            "width": {
+                                              "type": "integer",
+                                              "description": "Target width of the segmentation image in the input image. If the segmentation image width differs from this width, the segmentation image must be resized by the user."
+                                            },
+                                            "height": {
+                                              "type": "integer",
+                                              "description": "Target height of the segmentation image in the input image. If the segmentation image height differs from this height, the segmentation image must be resized by the user."
+                                            }
+                                          },
+                                          "description": "Information about the detected windshield segmentation."
+                                        },
+                                        "occlusion": {
+                                          "type": "number",
+                                          "description": "Specifies how much the detected windshield is occluded. Range 0 (not occluded) – 1 (fully occluded)."
+                                        },
+                                        "clusterScore": {
+                                          "type": "number",
+                                          "description": "Confidence factor that the windshield belongs to the road user. Range 0 – 1."
+                                        }
+                                      },
+                                      "description": "Information about the detected windshield."
+                                    },
+                                    "wheels": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "position": {
+                                            "type": "object",
+                                            "properties": {
+                                              "topLeftCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the top-left wheel corner within the image."
+                                              },
+                                              "topLeftRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the top-left wheel corner within the image."
+                                              },
+                                              "topRightCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the top-right wheel corner within the image."
+                                              },
+                                              "topRightRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the top-right wheel corner within the image."
+                                              },
+                                              "bottomRightCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the bottom-right wheel corner within the image."
+                                              },
+                                              "bottomRightRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the bottom-right wheel corner within the image."
+                                              },
+                                              "bottomLeftCol": {
+                                                "type": "number",
+                                                "description": "The horizontal coordinate of the bottom-left wheel corner within the image."
+                                              },
+                                              "bottomLeftRow": {
+                                                "type": "number",
+                                                "description": "The vertical coordinate of the bottom-left wheel corner within the image."
+                                              },
+                                              "score": {
+                                                "type": "number",
+                                                "description": "The wheel detection confidence factor. Range 0 – 1."
+                                              }
+                                            },
+                                            "description": "Information about the detected wheel location in the input image."
+                                          },
+                                          "segmentation": {
+                                            "type": "object",
+                                            "properties": {
+                                              "image": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "base64": {
+                                                    "type": "string",
+                                                    "description": "Base64-encoded segmentation image."
+                                                  },
+                                                  "format": {
+                                                    "type": "string",
+                                                    "description": "Format of the segmentation image (e.g. \"png\")."
+                                                  }
+                                                },
+                                                "description": "Segmentation image data."
+                                              },
+                                              "topLeftCol": {
+                                                "type": "integer",
+                                                "description": "The horizontal coordinate of the top-left corner of the segmentation image within the input image."
+                                              },
+                                              "topLeftRow": {
+                                                "type": "integer",
+                                                "description": "The vertical coordinate of the top-left corner of the segmentation image within the input image."
+                                              },
+                                              "width": {
+                                                "type": "integer",
+                                                "description": "Target width of the segmentation image in the input image. If the segmentation image width differs from this width, the segmentation image must be resized by the user."
+                                              },
+                                              "height": {
+                                                "type": "integer",
+                                                "description": "Target height of the segmentation image in the input image. If the segmentation image height differs from this height, the segmentation image must be resized by the user."
+                                              }
+                                            },
+                                            "description": "Information about the detected wheel segmentation."
+                                          },
+                                          "occlusion": {
+                                            "type": "number",
+                                            "description": "Specifies how much the detected wheel is occluded. Range 0 (not occluded) – 1 (fully occluded)."
+                                          },
+                                          "clusterScore": {
+                                            "type": "number",
+                                            "description": "Confidence factor that the wheel belongs to the road user. Range 0 – 1."
+                                          }
+                                        }
+                                      },
+                                      "description": "Information about the detected wheels."
+                                    },
+                                    "mmr": {
+                                      "type": "object",
+                                      "properties": {
+                                        "view": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the road user's view, either \"frontal\", \"side\" or \"rear\"."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized road user's view."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the view result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized road user's positional information."
+                                        },
+                                        "view8": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the road user's view8. Possible values: \"frontal exact\", \"frontal+left\", \"frontal+right\", \"left\", \"right\", \"rear exact\", \"rear+left\", \"rear+right\"."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized road user's view8."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the view8 result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized road user's positional information with increased specificity. Only available for Box-based MMR."
+                                        },
+                                        "category": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the road user's category, e.g., \"BUS\", \"CAR\", \"HVT\", ... For the full list of possible categories and their definition, check the Eyedea MMR SDK documentation."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized road user's category."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the category result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized road user's category."
+                                        },
+                                        "make": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the vehicle manufacturer, e.g., \"VW\", \"Ford\", \"Fiat\", ... For the full list of possible makes, check the Eyedea MMR SDK documentation."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized vehicle manufacturer."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the make result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized vehicle manufacturer. Only available for vehicles."
+                                        },
+                                        "model": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the vehicle model (vehicle instance defined by a bodywork), e.g., \"Golf\", \"Mondeo\", \"500\", ..."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized vehicle model."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the model result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized vehicle model (vehicle instance defined by a bodywork). Only available for vehicles."
+                                        },
+                                        "generation": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the vehicle generation (vehicle mark and first model year), e.g., \"Mk VI (2019)\", \"Mk I (2020)\", ..."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized vehicle generation."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the generation result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized vehicle generation (vehicle mark and first model year). Only available for vehicles."
+                                        },
+                                        "variation": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the vehicle variation (vehicle trim level and/or body type), e.g. \"AMG\", \"AMG-Line SUV\", \"Coupe\", ..."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized vehicle variation."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the variation result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized vehicle variation (vehicle trim level and/or body type). Only available for vehicles."
+                                        },
+                                        "color": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string",
+                                              "description": "The value of the vehicle color, e.g., \"BLUE\", \"GRAY\", \"RED\", ..."
+                                            },
+                                            "id": {
+                                              "type": "integer",
+                                              "description": "ID of the recognized vehicle color."
+                                            },
+                                            "score": {
+                                              "type": "number",
+                                              "description": "The confidence factor for the color result. Range 0 – 1."
+                                            }
+                                          },
+                                          "description": "The recognized vehicle color. Only available for selected categories."
+                                        },
+                                        "tags": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string",
+                                                "description": "The name of the trait, e.g., \"caravan\", \"ambulance\", ... For the full list of possible tags and their definition, check the Eyedea MMR SDK documentation."
+                                              },
+                                              "value": {
+                                                "type": "string",
+                                                "description": "The value of the trait. Either \"yes\", or \"no\"."
+                                              },
+                                              "id": {
+                                                "type": "integer",
+                                                "description": "ID of the trait value."
+                                              },
+                                              "score": {
+                                                "type": "number",
+                                                "description": "The confidence factor for the tag value. Range 0 – 1."
+                                              }
+                                            }
+                                          },
+                                          "description": "An array of recognized road user's (usually vehicle) traits. A tag may typically recognize whether a vehicle belongs to a certain group. Some tag tasks can only be recognized from a certain view."
+                                        },
+                                        "input": {
+                                          "type": "object",
+                                          "properties": {
+                                            "box": {
+                                              "type": "object",
+                                              "properties": {
+                                                "topLeftCol": {
+                                                  "type": "number",
+                                                  "description": "The horizontal coordinate of the top-left bounding box corner within the image."
+                                                },
+                                                "topLeftRow": {
+                                                  "type": "number",
+                                                  "description": "The vertical coordinate of the top-left bounding box corner within the image."
+                                                },
+                                                "bottomRightCol": {
+                                                  "type": "number",
+                                                  "description": "The horizontal coordinate of the bottom-right bounding box corner within the image."
+                                                },
+                                                "bottomRightRow": {
+                                                  "type": "number",
+                                                  "description": "The vertical coordinate of the bottom-right bounding box corner within the image."
+                                                }
+                                              },
+                                              "description": "The parameters of the bounding box used for the MMR computation."
+                                            },
+                                            "plate": {
+                                              "type": "object",
+                                              "properties": {
+                                                "index": {
+                                                  "type": "integer",
+                                                  "description": "The 0-based index of detected plate used for the MMR computation."
+                                                },
+                                                "centerCol": {
+                                                  "type": "number",
+                                                  "description": "The horizontal coordinate of the plate center within the image."
+                                                },
+                                                "centerRow": {
+                                                  "type": "number",
+                                                  "description": "The vertical coordinate of the plate center within the image."
+                                                },
+                                                "rotation": {
+                                                  "type": "number",
+                                                  "description": "Clockwise correction of the source image in degrees."
+                                                },
+                                                "pixelsPerMeter": {
+                                                  "type": "number",
+                                                  "description": "The real-world scale in pixels per meter of the image computed on the plate. For example, plate of width = 300 millimeters, photographed to have 150 pixels, has 150 / 0.3 = 500 pixels per meter scale."
+                                                }
+                                              },
+                                              "description": "The parameters of the plate used for the MMR computation."
+                                            }
+                                          },
+                                          "description": "The source object within the cluster used for the MMR computation. Contains either box, or plate object."
+                                        }
+                                      },
+                                      "description": "Information about the recognized road user's attributes.\nWARNING: A maximum of 20 MMR results are returned in the response for the most confident detections."
+                                    }
+                                  }
+                                },
+                                "description": "An array containing clusters of detected objects belonging to a single road user and recognition results."
+                              }
+                            }
+                          },
+                          "description": "An array containing combinations of detected road users."
+                        },
+                        "engines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "task": {
+                                "type": "string",
+                                "description": "The computational task processed by the SDK engine. Either \"DETECTION\", \"OCR\", or \"MMR\"."
+                              },
+                              "moduleId": {
+                                "type": "integer",
+                                "description": "SDK engine module ID."
+                              },
+                              "moduleName": {
+                                "type": "string",
+                                "description": "SDK engine module name."
+                              },
+                              "moduleVersion": {
+                                "type": "string",
+                                "description": "SDK engine module version. Depending on the engine, the version is returned as a string or a number."
+                              }
+                            }
+                          },
+                          "description": "An array containing information about the engines involved in obtaining the results."
+                        },
+                        "skippedTasks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "task": {
+                                "type": "string",
+                                "description": "Type of the computational tasks that weren't fully processed. Either \"OCR\", or \"MMR\"."
+                              },
+                              "count": {
+                                "type": "integer",
+                                "description": "Number of unprocessed tasks."
+                              },
+                              "reason": {
+                                "type": "string",
+                                "description": "Reason for not processing the tasks."
+                              }
+                            }
+                          },
+                          "description": "An array containing information about tasks skipped due to internal request constraints."
+                        }
+                      },
+                      "description": "Recognition results of the image."
+                    },
+                    "cost": {
+                      "type": "integer",
+                      "description": "Cost of the recognition. The cost of one automatic number plate recognition (ANPR) or make and model recognition (MMR) computation is 1 Eyecoin each. Maximal cost of recognition is 2 Eyecoins."
+                    },
+                    "credit": {
+                      "type": "integer",
+                      "description": "Your current credit balance in Eyecoins."
+                    }
+                  }
+                },
+                "example": {
+                  "status": 200,
+                  "data": {
+                    "combinations": [
+                      {
+                        "roadUsers": [
+                          {
+                            "box": {
+                              "position": {
+                                "topLeftCol": 156.95068,
+                                "topLeftRow": 275.35706,
+                                "bottomRightCol": 1555.0796,
+                                "bottomRightRow": 1220.435,
+                                "score": 0.99999845
+                              },
+                              "segmentation": {
+                                "image": {
+                                  "base64": "iVBORw0KGgoAAAANSUhEUgAAAHEAAAB4CAAAAADgGkLEAAABoklEQVR4Xu2P23KDMAwF8/8/TSekYHmN...",
+                                  "format": "png"
+                                },
+                                "topLeftCol": 156,
+                                "topLeftRow": 275,
+                                "width": 1398,
+                                "height": 945
+                              },
+                              "occlusion": 0.07348359
+                            },
+                            "plates": [
+                              {
+                                "position": {
+                                  "topLeftCol": 815.6459,
+                                  "topLeftRow": 895.39453,
+                                  "topRightCol": 1184.9958,
+                                  "topRightRow": 876.7175,
+                                  "bottomRightCol": 1186.2727,
+                                  "bottomRightRow": 947.059,
+                                  "bottomLeftCol": 819.57495,
+                                  "bottomLeftRow": 969.176,
+                                  "score": 0.9458341
+                                },
+                                "segmentation": {
+                                  "image": {
+                                    "base64": "iVBORw0KGgoAAAANSUhEUgAAAB8AAAALCAAAAACiggloAAAAH0lEQVR4XmNgwAX+gwFWQSSAKYIKBr08...",
+                                    "format": "png"
+                                  },
+                                  "topLeftCol": 815,
+                                  "topLeftRow": 876,
+                                  "width": 370,
+                                  "height": 92
+                                },
+                                "occlusion": 0.0016583027,
+                                "unreadable": 0.00016266086,
+                                "clusterScore": 1,
+                                "type": {
+                                  "value": "N",
+                                  "score": 0.99993
+                                },
+                                "text": {
+                                  "value": "CV50070",
+                                  "score": 0.997653
+                                },
+                                "characterConfidences": [
+                                  0.99997425,
+                                  0.9999752,
+                                  0.99998605,
+                                  0.99997497,
+                                  0.9999715,
+                                  0.9999931,
+                                  0.99777764
+                                ],
+                                "dimension": {
+                                  "width": 520,
+                                  "height": 110,
+                                  "score": 0.9999969
+                                }
+                              }
+                            ],
+                            "windshield": {
+                              "position": {
+                                "topLeftCol": 430.41376,
+                                "topLeftRow": 357.83295,
+                                "topRightCol": 1162.1718,
+                                "topRightRow": 332.93716,
+                                "bottomRightCol": 1300.4126,
+                                "bottomRightRow": 532.841,
+                                "bottomLeftCol": 390.6499,
+                                "bottomLeftRow": 573.5554,
+                                "score": 0.9342527
+                              },
+                              "segmentation": {
+                                "image": {
+                                  "base64": "iVBORw0KGgoAAAANSUhEUgAAAEwAAAAfCAAAAABo5nSuAAAAfElEQVR4Xt3SQQ6AIAwFUe5/6ZpIBTMK...",
+                                  "format": "png"
+                                },
+                                "topLeftCol": 390,
+                                "topLeftRow": 332,
+                                "width": 909,
+                                "height": 240
+                              },
+                              "occlusion": 0.0006347525,
+                              "clusterScore": 1
+                            },
+                            "mmr": {
+                              "view": {
+                                "value": "frontal",
+                                "id": 1,
+                                "score": 0.99802494
+                              },
+                              "view8": {
+                                "value": "frontal+right",
+                                "id": 8,
+                                "score": 0.9983039
+                              },
+                              "category": {
+                                "value": "CAR",
+                                "id": 2,
+                                "score": 0.9995504
+                              },
+                              "make": {
+                                "value": "VW",
+                                "id": 43,
+                                "score": 0.99904984
+                              },
+                              "model": {
+                                "value": "Passat",
+                                "id": 3569,
+                                "score": 0.99932593
+                              },
+                              "generation": {
+                                "value": "Mk VI (2005)",
+                                "id": 3691,
+                                "score": 0.9995584
+                              },
+                              "color": {
+                                "value": "WHITE",
+                                "id": 13,
+                                "score": 0.70475423
+                              },
+                              "tags": [
+                                {
+                                  "name": "ambulance",
+                                  "value": "no",
+                                  "id": 14,
+                                  "score": 0.9471349
+                                },
+                                {
+                                  "name": "axle_count",
+                                  "value": "2",
+                                  "id": 23,
+                                  "score": 0.939178
+                                },
+                                {
+                                  "name": "caravan",
+                                  "value": "no",
+                                  "id": 10,
+                                  "score": 0.9961877
+                                },
+                                {
+                                  "name": "fire_brigade",
+                                  "value": "no",
+                                  "id": 16,
+                                  "score": 0.9821997
+                                },
+                                {
+                                  "name": "law_enforcement",
+                                  "value": "yes",
+                                  "id": 11,
+                                  "score": 0.98277104
+                                },
+                                {
+                                  "name": "pickup",
+                                  "value": "no",
+                                  "id": 38,
+                                  "score": 0.9888988
+                                },
+                                {
+                                  "name": "push_bumper",
+                                  "value": "no",
+                                  "id": 30,
+                                  "score": 0.9862957
+                                },
+                                {
+                                  "name": "roof_cargo",
+                                  "value": "no",
+                                  "id": 115,
+                                  "score": 0.88583523
+                                },
+                                {
+                                  "name": "taxi",
+                                  "value": "no",
+                                  "id": 18,
+                                  "score": 0.64776176
+                                },
+                                {
+                                  "name": "towed",
+                                  "value": "no",
+                                  "id": 51,
+                                  "score": 0.99718744
+                                }
+                              ],
+                              "input": {
+                                "box": {
+                                  "topLeftCol": 156.95068,
+                                  "topLeftRow": 275.35706,
+                                  "bottomRightCol": 1555.0796,
+                                  "bottomRightRow": 1220.435
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "engines": [
+                      {
+                        "task": "DETECTION",
+                        "moduleId": 802,
+                        "moduleVersion": "802-generic.gen-none-v7.16"
+                      },
+                      {
+                        "task": "OCR",
+                        "moduleId": 801,
+                        "moduleVersion": "801-generic.gen-gen-v7.20"
+                      },
+                      {
+                        "task": "MMR",
+                        "moduleName": "MMRBOX_VCMMGVCT_ACCE_2026Q2.dat",
+                        "moduleVersion": "20260522"
+                      }
+                    ]
+                  },
+                  "cost": 2,
+                  "credit": 998
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: a missing or invalid parameter, e.g. \"Image was not specified\", \"Invalid request.\" or \"API key was not specified.\"",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication failed: \"Invalid API key.\" (or a temporarily locked account).",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No credit left (\"No credit to run SDK.\") or access is restricted.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong on our side.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily overloaded or under maintenance. Retry later.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "curl",
+            "source": "#!/bin/sh\n# Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.\n#\n# Requires: curl 7.76 or newer\n# Run:      TRAFFICEYE_API_KEY=your_api_key sh recognition.sh car.jpg\n# Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json\n#\n# The optional \"request\" field: DETECTION finds vehicles and plates, OCR reads the plate text,\n# MMR recognizes make, model, color and category. Add e.g. \"ocrModuleId\":553 for the Americas.\n# Prints the JSON response; on an error prints the plain-text message and exits with a non-zero code.\n\ncurl --silent --show-error --fail-with-body \\\n  -X POST \"${TRAFFICEYE_API_URL:-https://api.trafficeye.ai/v1}/recognition\" \\\n  -H \"apikey: $TRAFFICEYE_API_KEY\" \\\n  -F \"file=@$1\" \\\n  -F 'request={\"tasks\":[\"DETECTION\",\"OCR\",\"MMR\"]}'\n"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "\"\"\"Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.\n\nInstall:  pip install requests\nRun:      TRAFFICEYE_API_KEY=your_api_key python recognition.py car.jpg\nDocs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json\n\"\"\"\nimport json\nimport mimetypes\nimport os\nimport sys\n\nimport requests\n\nAPI_URL = os.environ.get(\"TRAFFICEYE_API_URL\", \"https://api.trafficeye.ai/v1\")\nAPI_KEY = os.environ.get(\"TRAFFICEYE_API_KEY\")  # your key: https://trafficeye.ai/user/licenses\n\nif not API_KEY or len(sys.argv) != 2:\n    sys.exit(\"Usage: TRAFFICEYE_API_KEY=your_api_key python recognition.py IMAGE\")\nimage_path = sys.argv[1]\ncontent_type = mimetypes.guess_type(image_path)[0] or \"image/jpeg\"\n\n# Optional \"request\" field: DETECTION finds vehicles and plates, OCR reads the plate text,\n# MMR recognizes make, model, color and category. Add e.g. \"ocrModuleId\": 553 for the Americas.\noptions = {\"tasks\": [\"DETECTION\", \"OCR\", \"MMR\"]}\n\nwith open(image_path, \"rb\") as image:\n    response = requests.post(\n        f\"{API_URL}/recognition\",\n        headers={\"apikey\": API_KEY},\n        files={\"file\": (os.path.basename(image_path), image, content_type)},\n        data={\"request\": json.dumps(options)},\n        timeout=60,\n    )\n\nif response.status_code != 200:\n    # Errors are plain text, e.g. 401 \"Invalid API key.\" or 403 \"No credit to run SDK.\"\n    sys.exit(f\"Error {response.status_code}: {response.text}\")\n\nresult = response.json()\nroad_users = [ru for combination in result[\"data\"][\"combinations\"] for ru in combination[\"roadUsers\"]]\nif not road_users:\n    print(\"No vehicles found.\")\n\nfor number, road_user in enumerate(road_users, start=1):\n    plates = \",\".join(plate[\"text\"][\"value\"] for plate in road_user.get(\"plates\", []) if \"text\" in plate)\n    mmr = road_user.get(\"mmr\", {})\n    make, model, color, category = (mmr.get(field, {}).get(\"value\", \"-\") for field in (\"make\", \"model\", \"color\", \"category\"))\n    print(f\"Vehicle {number}: plate={plates or '-'} make={make} model={model} color={color} category={category}\")\n\nprint(f\"Cost: {result['cost']} Eyecoins, credit left: {result['credit']}\")\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node.js",
+            "source": "// Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.\n//\n// Requires: Node.js 18 or newer (built-in fetch and FormData, no packages to install)\n// Run:      TRAFFICEYE_API_KEY=your_api_key node recognition.mjs car.jpg\n// Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json\nimport { readFile } from 'node:fs/promises';\nimport { basename, extname } from 'node:path';\n\nconst API_URL = process.env.TRAFFICEYE_API_URL ?? 'https://api.trafficeye.ai/v1';\nconst API_KEY = process.env.TRAFFICEYE_API_KEY; // your key: https://trafficeye.ai/user/licenses\nconst imagePath = process.argv[2];\n\nif (!API_KEY || process.argv.length !== 3) {\n  console.error('Usage: TRAFFICEYE_API_KEY=your_api_key node recognition.mjs IMAGE');\n  process.exit(1);\n}\n\nconst imageTypes = { '.png': 'image/png', '.webp': 'image/webp', '.bmp': 'image/bmp', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.avif': 'image/avif' };\nconst contentType = imageTypes[extname(imagePath).toLowerCase()] ?? 'image/jpeg';\n\n// Optional \"request\" field: DETECTION finds vehicles and plates, OCR reads the plate text,\n// MMR recognizes make, model, color and category. Add e.g. ocrModuleId: 553 for the Americas.\nconst options = { tasks: ['DETECTION', 'OCR', 'MMR'] };\n\nconst form = new FormData();\nform.append('file', new Blob([await readFile(imagePath)], { type: contentType }), basename(imagePath));\nform.append('request', JSON.stringify(options));\n\n// Do not set Content-Type yourself: fetch adds multipart/form-data with the boundary.\nconst response = await fetch(`${API_URL}/recognition`, {\n  method: 'POST',\n  headers: { apikey: API_KEY },\n  body: form,\n  signal: AbortSignal.timeout(60_000),\n});\n\nif (response.status !== 200) {\n  // Errors are plain text, e.g. 401 \"Invalid API key.\" or 403 \"No credit to run SDK.\"\n  console.error(`Error ${response.status}: ${await response.text()}`);\n  process.exit(1);\n}\n\nconst result = await response.json();\nconst roadUsers = result.data.combinations.flatMap(combination => combination.roadUsers);\nif (roadUsers.length === 0) {\n  console.log('No vehicles found.');\n}\n\nroadUsers.forEach((roadUser, index) => {\n  const plates = (roadUser.plates ?? []).filter(plate => plate.text).map(plate => plate.text.value).join(',');\n  const mmr = roadUser.mmr ?? {};\n  const [make, model, color, category] = ['make', 'model', 'color', 'category'].map(field => mmr[field]?.value ?? '-');\n  console.log(`Vehicle ${index + 1}: plate=${plates || '-'} make=${make} model=${model} color=${color} category=${category}`);\n});\n\nconsole.log(`Cost: ${result.cost} Eyecoins, credit left: ${result.credit}`);\n"
+          },
+          {
+            "lang": "C#",
+            "label": "C#",
+            "source": "// Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.\n//\n// Requires: .NET 10 or newer (runs as a single file, no project needed; the code works in any .NET 6+ project too)\n// Run:      TRAFFICEYE_API_KEY=your_api_key dotnet run Recognition.cs -- car.jpg\n// Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json\nusing System.Net.Http.Headers;\nusing System.Text.Json.Nodes;\n\nvar apiUrl = Environment.GetEnvironmentVariable(\"TRAFFICEYE_API_URL\") ?? \"https://api.trafficeye.ai/v1\";\nvar apiKey = Environment.GetEnvironmentVariable(\"TRAFFICEYE_API_KEY\"); // your key: https://trafficeye.ai/user/licenses\n\nif (string.IsNullOrEmpty(apiKey) || args.Length != 1)\n{\n    Console.Error.WriteLine(\"Usage: TRAFFICEYE_API_KEY=your_api_key dotnet run Recognition.cs -- IMAGE\");\n    return 1;\n}\nvar imagePath = args[0];\nvar contentType = Path.GetExtension(imagePath).ToLowerInvariant() switch\n{\n    \".png\" => \"image/png\", \".webp\" => \"image/webp\", \".bmp\" => \"image/bmp\",\n    \".tif\" or \".tiff\" => \"image/tiff\", \".avif\" => \"image/avif\", _ => \"image/jpeg\",\n};\n\n// Optional \"request\" field: DETECTION finds vehicles and plates, OCR reads the plate text,\n// MMR recognizes make, model, color and category. Add e.g. [\"ocrModuleId\"] = 553 for the Americas.\n// (JsonObject rather than JsonSerializer: single-file apps are trimmed, without reflection-based serialization.)\nvar options = new JsonObject { [\"tasks\"] = new JsonArray(\"DETECTION\", \"OCR\", \"MMR\") };\n\nusing var form = new MultipartFormDataContent();\nvar image = new ByteArrayContent(await File.ReadAllBytesAsync(imagePath));\nimage.Headers.ContentType = new MediaTypeHeaderValue(contentType);\nform.Add(image, \"file\", Path.GetFileName(imagePath));\nform.Add(new StringContent(options.ToJsonString()), \"request\");\n\nusing var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };\nusing var request = new HttpRequestMessage(HttpMethod.Post, $\"{apiUrl}/recognition\") { Content = form };\nrequest.Headers.Add(\"apikey\", apiKey);\nusing var response = await http.SendAsync(request);\nvar body = await response.Content.ReadAsStringAsync();\n\nif ((int)response.StatusCode != 200)\n{\n    // Errors are plain text, e.g. 401 \"Invalid API key.\" or 403 \"No credit to run SDK.\"\n    Console.Error.WriteLine($\"Error {(int)response.StatusCode}: {body}\");\n    return 1;\n}\n\nvar result = JsonNode.Parse(body)!;\nvar roadUsers = result[\"data\"]![\"combinations\"]!.AsArray().SelectMany(combination => combination![\"roadUsers\"]!.AsArray()).ToList();\nif (roadUsers.Count == 0)\n{\n    Console.WriteLine(\"No vehicles found.\");\n}\n\nfor (var i = 0; i < roadUsers.Count; i++)\n{\n    var roadUser = roadUsers[i]!;\n    var plates = string.Join(\",\", (roadUser[\"plates\"]?.AsArray() ?? new JsonArray())\n        .Where(plate => plate?[\"text\"] != null).Select(plate => (string?)plate![\"text\"]![\"value\"]));\n    string Mmr(string field) => (string?)roadUser[\"mmr\"]?[field]?[\"value\"] ?? \"-\";\n    Console.WriteLine($\"Vehicle {i + 1}: plate={(plates == \"\" ? \"-\" : plates)} make={Mmr(\"make\")} model={Mmr(\"model\")} color={Mmr(\"color\")} category={Mmr(\"category\")}\");\n}\n\nConsole.WriteLine($\"Cost: {result[\"cost\"]} Eyecoins, credit left: {result[\"credit\"]}\");\nreturn 0;\n"
+          },
+          {
+            "lang": "PHP",
+            "label": "PHP",
+            "source": "<?php\n// Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.\n//\n// Requires: PHP 8.0 or newer with the curl extension\n// Run:      TRAFFICEYE_API_KEY=your_api_key php recognition.php car.jpg\n// Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json\n\n$apiUrl = getenv('TRAFFICEYE_API_URL') ?: 'https://api.trafficeye.ai/v1';\n$apiKey = getenv('TRAFFICEYE_API_KEY'); // your key: https://trafficeye.ai/user/licenses\n\nif (!$apiKey || $argc !== 2) {\n    fwrite(STDERR, \"Usage: TRAFFICEYE_API_KEY=your_api_key php recognition.php IMAGE\\n\");\n    exit(1);\n}\n$imagePath = $argv[1];\n\n// Optional \"request\" field: DETECTION finds vehicles and plates, OCR reads the plate text,\n// MMR recognizes make, model, color and category. Add e.g. 'ocrModuleId' => 553 for the Americas.\n$options = ['tasks' => ['DETECTION', 'OCR', 'MMR']];\n\n$curl = curl_init(\"$apiUrl/recognition\");\ncurl_setopt_array($curl, [\n    CURLOPT_POST => true,\n    CURLOPT_HTTPHEADER => [\"apikey: $apiKey\"],\n    CURLOPT_POSTFIELDS => [\n        'file' => new CURLFile($imagePath, mime_content_type($imagePath) ?: 'image/jpeg', basename($imagePath)),\n        'request' => json_encode($options),\n    ],\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_TIMEOUT => 60,\n]);\n$body = curl_exec($curl);\nif ($body === false) {\n    fwrite(STDERR, 'Error: ' . curl_error($curl) . \"\\n\");\n    exit(1);\n}\n\n$status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);\nif ($status !== 200) {\n    // Errors are plain text, e.g. 401 \"Invalid API key.\" or 403 \"No credit to run SDK.\"\n    fwrite(STDERR, \"Error $status: $body\\n\");\n    exit(1);\n}\n\n$result = json_decode($body, true);\n$roadUsers = array_merge(...array_column($result['data']['combinations'], 'roadUsers'));\nif (!$roadUsers) {\n    echo \"No vehicles found.\\n\";\n}\n\nforeach ($roadUsers as $index => $roadUser) {\n    $plates = implode(',', array_column(array_column($roadUser['plates'] ?? [], 'text'), 'value'));\n    $mmr = fn(string $field) => $roadUser['mmr'][$field]['value'] ?? '-';\n    printf(\"Vehicle %d: plate=%s make=%s model=%s color=%s category=%s\\n\",\n        $index + 1, $plates ?: '-', $mmr('make'), $mmr('model'), $mmr('color'), $mmr('category'));\n}\n\nprintf(\"Cost: %d Eyecoins, credit left: %d\\n\", $result['cost'], $result['credit']);\n"
+          },
+          {
+            "lang": "Java",
+            "label": "Java",
+            "source": "// Read license plates and recognize vehicle make, model and color with the TrafficEye REST API.\n//\n// Requires: Java 17 or newer and Maven (the pom.xml next to this file adds Jackson for JSON)\n// Run:      TRAFFICEYE_API_KEY=your_api_key mvn -q compile exec:java -Dexec.args=\"car.jpg\"\n// Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json\nimport com.fasterxml.jackson.databind.JsonNode;\nimport com.fasterxml.jackson.databind.ObjectMapper;\n\nimport java.io.ByteArrayOutputStream;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.time.Duration;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.UUID;\n\npublic class Recognition {\n    public static void main(String[] args) throws Exception {\n        String apiUrl = Objects.requireNonNullElse(System.getenv(\"TRAFFICEYE_API_URL\"), \"https://api.trafficeye.ai/v1\");\n        String apiKey = System.getenv(\"TRAFFICEYE_API_KEY\"); // your key: https://trafficeye.ai/user/licenses\n\n        if (apiKey == null || apiKey.isEmpty() || args.length != 1) {\n            System.err.println(\"Usage: TRAFFICEYE_API_KEY=your_api_key mvn -q compile exec:java -Dexec.args=IMAGE\");\n            System.exit(1);\n        }\n        Path imagePath = Path.of(args[0]);\n        String contentType = Objects.requireNonNullElse(Files.probeContentType(imagePath), \"image/jpeg\");\n        ObjectMapper json = new ObjectMapper();\n\n        // Optional \"request\" field: DETECTION finds vehicles and plates, OCR reads the plate text,\n        // MMR recognizes make, model, color and category. Add e.g. \"ocrModuleId\", 553 for the Americas.\n        Map<String, Object> options = Map.of(\"tasks\", List.of(\"DETECTION\", \"OCR\", \"MMR\"));\n\n        // multipart/form-data body with the \"file\" and \"request\" fields\n        String boundary = \"TrafficEye-\" + UUID.randomUUID();\n        ByteArrayOutputStream body = new ByteArrayOutputStream();\n        body.write((\"--\" + boundary + \"\\r\\nContent-Disposition: form-data; name=\\\"file\\\"; filename=\\\"\"\n                + imagePath.getFileName() + \"\\\"\\r\\nContent-Type: \" + contentType + \"\\r\\n\\r\\n\").getBytes(StandardCharsets.UTF_8));\n        body.write(Files.readAllBytes(imagePath));\n        body.write((\"\\r\\n--\" + boundary + \"\\r\\nContent-Disposition: form-data; name=\\\"request\\\"\\r\\n\\r\\n\"\n                + json.writeValueAsString(options) + \"\\r\\n--\" + boundary + \"--\\r\\n\").getBytes(StandardCharsets.UTF_8));\n\n        HttpRequest request = HttpRequest.newBuilder(URI.create(apiUrl + \"/recognition\"))\n                .header(\"apikey\", apiKey)\n                .header(\"Content-Type\", \"multipart/form-data; boundary=\" + boundary)\n                .timeout(Duration.ofSeconds(60))\n                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))\n                .build();\n        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n\n        if (response.statusCode() != 200) {\n            // Errors are plain text, e.g. 401 \"Invalid API key.\" or 403 \"No credit to run SDK.\"\n            System.err.println(\"Error \" + response.statusCode() + \": \" + response.body());\n            System.exit(1);\n        }\n\n        JsonNode result = json.readTree(response.body());\n        List<JsonNode> roadUsers = new ArrayList<>();\n        result.path(\"data\").path(\"combinations\").forEach(combination -> combination.path(\"roadUsers\").forEach(roadUsers::add));\n        if (roadUsers.isEmpty()) {\n            System.out.println(\"No vehicles found.\");\n        }\n\n        for (int i = 0; i < roadUsers.size(); i++) {\n            JsonNode roadUser = roadUsers.get(i);\n            List<String> plates = new ArrayList<>();\n            roadUser.path(\"plates\").forEach(plate -> {\n                if (plate.has(\"text\")) plates.add(plate.path(\"text\").path(\"value\").asText());\n            });\n            JsonNode mmr = roadUser.path(\"mmr\");\n            System.out.printf(\"Vehicle %d: plate=%s make=%s model=%s color=%s category=%s%n\", i + 1,\n                    plates.isEmpty() ? \"-\" : String.join(\",\", plates), mmr.path(\"make\").path(\"value\").asText(\"-\"),\n                    mmr.path(\"model\").path(\"value\").asText(\"-\"), mmr.path(\"color\").path(\"value\").asText(\"-\"),\n                    mmr.path(\"category\").path(\"value\").asText(\"-\"));\n        }\n\n        System.out.printf(\"Cost: %d Eyecoins, credit left: %d%n\", result.path(\"cost\").asInt(), result.path(\"credit\").asInt());\n    }\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "apikey",
+        "description": "Your API key from https://trafficeye.ai/user/licenses."
+      }
+    }
+  }
+}
