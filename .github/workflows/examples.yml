@@ -1,0 +1,57 @@
+# Builds and starts every example on each push. The examples themselves are tested against the API
+# before they are published here (they are maintained with the TrafficEye web application).
+name: Examples
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'   # weekly, to notice a broken toolchain or dependency
+
+permissions:
+  contents: read
+
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: java/pom.xml
+
+      - name: Install dependencies
+        run: |
+          pip install -r python/requirements.txt
+          (cd java && mvn -q -B compile)
+
+      # Without an API key every example must build, start and stop with its usage message.
+      - name: Start every example
+        run: |
+          check() {
+            name="$1"; shift
+            if output=$("$@" 2>&1); then
+              echo "::error::$name ran without an API key"; exit 1
+            fi
+            echo "$output" | grep -q "Usage: TRAFFICEYE_API_KEY" || { echo "$output"; echo "::error::$name failed"; exit 1; }
+            echo "$name: OK"
+          }
+          sh -n curl/recognition.sh && echo "curl: OK"
+          check Python python python/recognition.py
+          check Node.js node nodejs/recognition.mjs
+          check PHP php php/recognition.php
+          (cd csharp && check C# dotnet run Recognition.cs)
+          (cd java && check Java mvn -q -B exec:java)
