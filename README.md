@@ -30,8 +30,8 @@ Built on [Eyedea](https://www.eyedea.ai) recognition technology, developed since
 2. Clone this repository and set the key:
 
    ```bash
-   git clone https://github.com/Eyedea-Recognition/trafficeye-ai-python.git
-   cd trafficeye-ai-python
+   git clone https://github.com/Eyedea-Recognition/trafficeye-api-examples.git
+   cd trafficeye-api-examples
    export TRAFFICEYE_API_KEY=your_api_key        # Windows PowerShell: $env:TRAFFICEYE_API_KEY="your_api_key"
    ```
 
