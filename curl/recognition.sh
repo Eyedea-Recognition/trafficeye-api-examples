@@ -5,12 +5,16 @@
 # Run:      TRAFFICEYE_API_KEY=your_api_key sh recognition.sh car.jpg
 # Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json
 #
-# The optional "request" field: DETECTION finds vehicles and plates, OCR reads the plate text,
-# MMR recognizes make, model, color and category. Add e.g. "ocrModuleId":553 for the Americas.
+# The optional "request" field (all values below are the defaults):
+#   tasks:          DETECTION finds vehicles and plates, OCR reads the plate text, MMR recognizes
+#                   make, model, color and category. Leave out MMR to pay for plates only.
+#   ocrModuleId:    plate OCR region: 801 World Wide, 800 Europe, 553 Americas,
+#                   555 Middle East + Africa, 556 Asia, 557 Oceania.
+#   saveImage, savePlateText: true keeps the image / the plate text in your request history.
 # Prints the JSON response; on an error prints the plain-text message and exits with a non-zero code.
 
 curl --silent --show-error --fail-with-body \
   -X POST "${TRAFFICEYE_API_URL:-https://api.trafficeye.ai/v1}/recognition" \
   -H "apikey: $TRAFFICEYE_API_KEY" \
   -F "file=@$1" \
-  -F 'request={"tasks":["DETECTION","OCR","MMR"]}'
+  -F 'request={"tasks":["DETECTION","OCR","MMR"],"ocrModuleId":801,"saveImage":false,"savePlateText":false}'

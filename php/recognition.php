@@ -14,9 +14,18 @@ if (!$apiKey || $argc !== 2) {
 }
 $imagePath = $argv[1];
 
-// Optional "request" field: DETECTION finds vehicles and plates, OCR reads the plate text,
-// MMR recognizes make, model, color and category. Add e.g. 'ocrModuleId' => 553 for the Americas.
-$options = ['tasks' => ['DETECTION', 'OCR', 'MMR']];
+// Optional "request" field (all values below are the defaults):
+$options = [
+    // DETECTION finds vehicles and plates, OCR reads the plate text,
+    // MMR recognizes make, model, color and category. Leave out MMR to pay for plates only.
+    'tasks' => ['DETECTION', 'OCR', 'MMR'],
+    // Plate OCR region: 801 World Wide, 800 Europe, 553 Americas, 555 Middle East + Africa,
+    // 556 Asia, 557 Oceania.
+    'ocrModuleId' => 801,
+    // true keeps the image / the plate text in your request history on trafficeye.ai.
+    'saveImage' => false,
+    'savePlateText' => false,
+];
 
 $curl = curl_init("$apiUrl/recognition");
 curl_setopt_array($curl, [

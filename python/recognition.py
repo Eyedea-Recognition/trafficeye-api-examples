@@ -19,9 +19,18 @@ if not API_KEY or len(sys.argv) != 2:
 image_path = sys.argv[1]
 content_type = mimetypes.guess_type(image_path)[0] or "image/jpeg"
 
-# Optional "request" field: DETECTION finds vehicles and plates, OCR reads the plate text,
-# MMR recognizes make, model, color and category. Add e.g. "ocrModuleId": 553 for the Americas.
-options = {"tasks": ["DETECTION", "OCR", "MMR"]}
+# Optional "request" field (all values below are the defaults):
+options = {
+    # DETECTION finds vehicles and plates, OCR reads the plate text,
+    # MMR recognizes make, model, color and category. Leave out MMR to pay for plates only.
+    "tasks": ["DETECTION", "OCR", "MMR"],
+    # Plate OCR region: 801 World Wide, 800 Europe, 553 Americas, 555 Middle East + Africa,
+    # 556 Asia, 557 Oceania.
+    "ocrModuleId": 801,
+    # True keeps the image / the plate text in your request history on trafficeye.ai.
+    "saveImage": False,
+    "savePlateText": False,
+}
 
 with open(image_path, "rb") as image:
     response = requests.post(

@@ -18,9 +18,18 @@ if (!API_KEY || process.argv.length !== 3) {
 const imageTypes = { '.png': 'image/png', '.webp': 'image/webp', '.bmp': 'image/bmp', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.avif': 'image/avif' };
 const contentType = imageTypes[extname(imagePath).toLowerCase()] ?? 'image/jpeg';
 
-// Optional "request" field: DETECTION finds vehicles and plates, OCR reads the plate text,
-// MMR recognizes make, model, color and category. Add e.g. ocrModuleId: 553 for the Americas.
-const options = { tasks: ['DETECTION', 'OCR', 'MMR'] };
+// Optional "request" field (all values below are the defaults):
+const options = {
+  // DETECTION finds vehicles and plates, OCR reads the plate text,
+  // MMR recognizes make, model, color and category. Leave out MMR to pay for plates only.
+  tasks: ['DETECTION', 'OCR', 'MMR'],
+  // Plate OCR region: 801 World Wide, 800 Europe, 553 Americas, 555 Middle East + Africa,
+  // 556 Asia, 557 Oceania.
+  ocrModuleId: 801,
+  // true keeps the image / the plate text in your request history on trafficeye.ai.
+  saveImage: false,
+  savePlateText: false,
+};
 
 const form = new FormData();
 form.append('file', new Blob([await readFile(imagePath)], { type: contentType }), basename(imagePath));
