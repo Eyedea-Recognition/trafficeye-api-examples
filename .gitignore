@@ -1,6 +1,17 @@
-# Build output of the examples
+# Secrets: never commit an API key
+.env
+.env.*
+
+# Build output and environments of the examples
 __pycache__/
+.venv/
+venv/
 node_modules/
 bin/
 obj/
 target/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
