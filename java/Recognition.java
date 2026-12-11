@@ -2,11 +2,13 @@
 //
 // Requires: Java 17 or newer and Maven (the pom.xml next to this file adds Jackson for JSON)
 // Run:      TRAFFICEYE_API_KEY=your_api_key mvn -q compile exec:java -Dexec.args="car.jpg"
+//           (or an image URL, e.g. the snapshot URL of a camera)
 // Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,17 +25,48 @@ import java.util.Objects;
 import java.util.UUID;
 
 public class Recognition {
+    // The service is briefly unavailable: try once more.
+    private static final List<Integer> RETRY_STATUSES = List.of(502, 503, 504, 520, 521);
+
     public static void main(String[] args) throws Exception {
         String apiUrl = Objects.requireNonNullElse(System.getenv("TRAFFICEYE_API_URL"), "https://api.trafficeye.ai/v1");
         String apiKey = System.getenv("TRAFFICEYE_API_KEY"); // your key: https://trafficeye.ai/user/licenses
 
         if (apiKey == null || apiKey.isEmpty() || args.length != 1) {
-            System.err.println("Usage: TRAFFICEYE_API_KEY=your_api_key mvn -q compile exec:java -Dexec.args=IMAGE");
+            System.err.println("Usage: TRAFFICEYE_API_KEY=your_api_key mvn -q compile exec:java -Dexec.args=IMAGE_FILE_OR_URL");
             System.exit(1);
         }
-        Path imagePath = Path.of(args[0]);
-        String contentType = Objects.requireNonNullElse(Files.probeContentType(imagePath), "image/jpeg");
+        String imageSource = args[0];
+        HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
         ObjectMapper json = new ObjectMapper();
+
+        // The image: a local file, or an image URL (the type then comes from the server's Content-Type).
+        byte[] image;
+        String fileName;
+        String contentType = "";
+        try {
+            if (imageSource.startsWith("http://") || imageSource.startsWith("https://")) {
+                HttpResponse<byte[]> download = http.send(HttpRequest.newBuilder(URI.create(imageSource))
+                        .timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofByteArray());
+                if (download.statusCode() != 200) throw new IOException("HTTP " + download.statusCode());
+                image = download.body();
+                String path = URI.create(imageSource).getPath();
+                fileName = path == null || path.endsWith("/") || path.isEmpty() ? "image.jpg" : path.substring(path.lastIndexOf('/') + 1);
+                contentType = download.headers().firstValue("Content-Type").orElse("").split(";")[0];
+            } else {
+                Path imagePath = Path.of(imageSource);
+                image = Files.readAllBytes(imagePath);
+                fileName = imagePath.getFileName().toString();
+                contentType = Objects.requireNonNullElse(Files.probeContentType(imagePath), "");
+            }
+        } catch (IOException error) {
+            System.err.println("Error: cannot read the image: " + error);
+            System.exit(1);
+            return;
+        }
+        if (!contentType.startsWith("image/")) {
+            contentType = "image/jpeg";
+        }
 
         // Optional "request" field (all values below are the defaults):
         Map<String, Object> options = new LinkedHashMap<>();
@@ -51,8 +84,8 @@ public class Recognition {
         String boundary = "TrafficEye-" + UUID.randomUUID();
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""
-                + imagePath.getFileName() + "\"\r\nContent-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-        body.write(Files.readAllBytes(imagePath));
+                + fileName + "\"\r\nContent-Type: " + contentType + "\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        body.write(image);
         body.write(("\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"request\"\r\n\r\n"
                 + json.writeValueAsString(options) + "\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
 
@@ -62,7 +95,19 @@ public class Recognition {
                 .timeout(Duration.ofSeconds(60))
                 .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
                 .build();
-        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = null;
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                if (attempt == 2 || !RETRY_STATUSES.contains(response.statusCode())) break;
+            } catch (IOException error) { // network error or timeout
+                if (attempt == 2) {
+                    System.err.println("Error: " + error);
+                    System.exit(1);
+                }
+            }
+            Thread.sleep(1000);
+        }
 
         if (response.statusCode() != 200) {
             // Errors are plain text, e.g. 401 "Invalid API key." or 403 "No credit to run SDK."

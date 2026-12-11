@@ -43,11 +43,16 @@ Built on [Eyedea](https://www.eyedea.ai) recognition technology, developed since
 | [Python](python/recognition.py) | Python 3.8+, `pip install requests` | `python recognition.py ../images/example_image_01.jpg` |
 | [Node.js](nodejs/recognition.mjs) | Node.js 18+ | `node recognition.mjs ../images/example_image_01.jpg` |
 | [C#](csharp/Recognition.cs) | .NET 10+ | `dotnet run Recognition.cs -- ../images/example_image_01.jpg` |
-| [PHP](php/recognition.php) | PHP 8.0+ with curl | `php recognition.php ../images/example_image_01.jpg` |
+| [PHP](php/recognition.php) | PHP 8.1+ with curl | `php recognition.php ../images/example_image_01.jpg` |
 | [Java](java/Recognition.java) | Java 17+, Maven | `mvn -q compile exec:java -Dexec.args="../images/example_image_01.jpg"` |
 
 No packages to install except `requests` for Python and Jackson for Java (Maven gets it from [pom.xml](java/pom.xml)).
-The C# code also works in any .NET 6+ project.
+The C# code also works in any .NET 8+ project.
+
+Every example also takes an image URL instead of a file, e.g. the snapshot URL of a camera:
+`python recognition.py http://camera.local/snapshot.jpg`. It sends all options of the `request` field with their
+default values, so you see what to change, and it tries once more after a second when the service is briefly
+unavailable (a network error, HTTP 502, 503, 504, or Cloudflare's 520 and 521).
 
 ## How the API works
 

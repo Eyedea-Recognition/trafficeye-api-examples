@@ -2,22 +2,43 @@
 
 Install:  pip install requests
 Run:      TRAFFICEYE_API_KEY=your_api_key python recognition.py car.jpg
+          (or an image URL, e.g. the snapshot URL of a camera)
 Docs:     https://trafficeye.ai/api   OpenAPI: https://trafficeye.ai/openapi.json
 """
 import json
 import mimetypes
 import os
 import sys
+import time
+from urllib.parse import urlparse
 
 import requests
 
 API_URL = os.environ.get("TRAFFICEYE_API_URL", "https://api.trafficeye.ai/v1")
 API_KEY = os.environ.get("TRAFFICEYE_API_KEY")  # your key: https://trafficeye.ai/user/licenses
+RETRY_STATUSES = (502, 503, 504, 520, 521)  # the service is briefly unavailable: try once more
 
 if not API_KEY or len(sys.argv) != 2:
-    sys.exit("Usage: TRAFFICEYE_API_KEY=your_api_key python recognition.py IMAGE")
-image_path = sys.argv[1]
-content_type = mimetypes.guess_type(image_path)[0] or "image/jpeg"
+    sys.exit("Usage: TRAFFICEYE_API_KEY=your_api_key python recognition.py IMAGE_FILE_OR_URL")
+image_source = sys.argv[1]
+
+# The image: a local file, or an image URL (the type then comes from the server's Content-Type).
+try:
+    if image_source.startswith(("http://", "https://")):
+        download = requests.get(image_source, timeout=30)
+        download.raise_for_status()
+        image = download.content
+        file_name = os.path.basename(urlparse(image_source).path) or "image.jpg"
+        content_type = download.headers.get("Content-Type", "").split(";")[0]
+    else:
+        with open(image_source, "rb") as file:
+            image = file.read()
+        file_name = os.path.basename(image_source)
+        content_type = ""
+except (OSError, requests.RequestException) as error:
+    sys.exit(f"Error: cannot read the image: {error}")
+if not content_type.startswith("image/"):
+    content_type = mimetypes.guess_type(file_name)[0] or "image/jpeg"
 
 # Optional "request" field (all values below are the defaults):
 options = {
@@ -32,14 +53,21 @@ options = {
     "savePlateText": False,
 }
 
-with open(image_path, "rb") as image:
-    response = requests.post(
-        f"{API_URL}/recognition",
-        headers={"apikey": API_KEY},
-        files={"file": (os.path.basename(image_path), image, content_type)},
-        data={"request": json.dumps(options)},
-        timeout=60,
-    )
+for attempt in (1, 2):
+    try:
+        response = requests.post(
+            f"{API_URL}/recognition",
+            headers={"apikey": API_KEY},
+            files={"file": (file_name, image, content_type)},
+            data={"request": json.dumps(options)},
+            timeout=60,
+        )
+        if attempt == 2 or response.status_code not in RETRY_STATUSES:
+            break
+    except requests.RequestException as error:  # network error or timeout
+        if attempt == 2:
+            sys.exit(f"Error: {error}")
+    time.sleep(1)
 
 if response.status_code != 200:
     # Errors are plain text, e.g. 401 "Invalid API key." or 403 "No credit to run SDK."
